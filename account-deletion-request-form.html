@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DUBIE Debt Tracker - Account Deletion</title>
+    <!-- Load Tailwind CSS for modern styling and responsiveness -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom font import for a cleaner look */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Main Container Card -->
+    <div class="bg-white p-6 sm:p-10 shadow-2xl rounded-xl w-full max-w-lg border border-gray-100">
+
+        <!-- Header -->
+        <h1 class="text-3xl font-bold text-gray-900 mb-2">DUBIE Account Deletion</h1>
+        <p class="text-gray-600 mb-6 border-b pb-4">
+            Request permanent removal of your account and all associated debt/credit data.
+        </p>
+
+        <!-- Preferred In-App Method -->
+        <div class="bg-blue-50 border border-blue-200 p-4 rounded-lg mb-6">
+            <h2 class="font-semibold text-blue-800 mb-2 flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.731 0 2.813-1.874 1.948-3.374L13.948 2.306a1.983 1.983 0 0 0-3.896 0l-4.254 7.632Z" />
+                </svg>
+                Fastest Way (Recommended)
+            </h2>
+            <p class="text-sm text-blue-700">
+                If you have access to the DUBIE Debt Tracker app, you can delete your account instantly by navigating to:
+                <code class="block font-mono bg-blue-100 p-2 mt-1 rounded-md text-blue-900 font-semibold">Settings &rarr; Delete Account</code>
+            </p>
+        </div>
+        
+        <!-- External Request Form -->
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">External Deletion Request</h2>
+
+        <form id="deletionForm" onsubmit="requestDeletion(event)" class="space-y-4">
+            
+            <p class="text-sm text-red-600 font-medium bg-red-50 p-3 rounded-lg border border-red-200">
+                **Security Warning:** For your protection, submitting this form will **not** delete your account immediately. We will **send a verification link** to the registered email/phone number to confirm your identity before proceeding with deletion.
+            </p>
+
+            <div>
+                <label for="identifier" class="block text-sm font-medium text-gray-700 mb-1">Registered Email or Phone Number:</label>
+                <input type="text" id="identifier" required placeholder="Enter your registered email or phone"
+                       class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
+            </div>
+
+            <div class="flex items-start">
+                <div class="flex items-center h-5">
+                    <input id="confirmDeletion" type="checkbox" required
+                           class="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded">
+                </div>
+                <div class="ml-3 text-sm">
+                    <label for="confirmDeletion" class="font-medium text-gray-700">
+                        I understand this action is permanent and will delete all my data.
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" id="submitButton"
+                    class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-md text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150 ease-in-out">
+                Send Account Deletion Verification Link
+            </button>
+        </form>
+
+        <!-- Response Message Box -->
+        <div id="responseMessage" class="mt-6 hidden p-4 rounded-lg text-sm transition duration-300 ease-in-out"></div>
+    </div>
+
+    <script>
+        // *** IMPORTANT: REPLACE THIS PLACEHOLDER WITH YOUR ACTUAL BACKEND URL ***
+        const BASE_URL = 'http://localhost:3000'; 
+        const API_ENDPOINT = `${BASE_URL}/auth/delete-account-web-request`;
+
+        const submitButton = document.getElementById('submitButton');
+        const responseMessage = document.getElementById('responseMessage');
+
+        function showMessage(text, type = 'success') {
+            responseMessage.textContent = text;
+            responseMessage.className = `mt-6 p-4 rounded-lg text-sm transition duration-300 ease-in-out ${type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`;
+            responseMessage.classList.remove('hidden');
+        }
+
+        async function requestDeletion(event) {
+            event.preventDefault();
+            
+            const identifier = document.getElementById('identifier').value.trim();
+            if (!identifier) return showMessage('Please enter a registered email or phone number.', 'error');
+
+            submitButton.disabled = true;
+            submitButton.textContent = 'Sending Request...';
+            responseMessage.classList.add('hidden');
+
+            try {
+                const response = await fetch(API_ENDPOINT, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ identifier: identifier })
+                });
+
+                if (response.ok) {
+                    // Successful request (Backend should respond with 200/202)
+                    showMessage(
+                        `Success! A verification link has been sent to the registered contact method associated with ${identifier}. ` +
+                        `Please check your inbox to confirm the account deletion.`, 
+                        'success'
+                    );
+                    document.getElementById('deletionForm').reset();
+                } else {
+                    // Handle non-200 responses (e.g., user not found, invalid email format)
+                    const errorData = await response.json();
+                    const errorMessage = errorData.message || `Error: Could not process request. Status: ${response.status}.`;
+                    showMessage(errorMessage, 'error');
+                }
+
+            } catch (error) {
+                console.error('Network or Fetch Error:', error);
+                showMessage('Network error. Please check your connection or try again later.', 'error');
+            } finally {
+                // Reset button regardless of success or failure
+                submitButton.disabled = false;
+                submitButton.textContent = 'Send Account Deletion Verification Link';
+            }
+        }
+    </script>
+</body>
+</html>
