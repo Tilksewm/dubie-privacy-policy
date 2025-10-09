@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deletion Result</title>
+    <!-- Load Tailwind CSS for modern styling and responsiveness -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f7f9fb; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div id="resultCard" class="bg-white p-8 sm:p-12 shadow-2xl rounded-xl w-full max-w-md text-center">
+        <!-- Content will be injected by JavaScript -->
+        <div id="icon" class="mb-6 mx-auto w-16 h-16 rounded-full flex items-center justify-center"></div>
+        <h1 id="title" class="text-2xl font-bold mb-3"></h1>
+        <p id="message" class="text-gray-600 mb-6"></p>
+        <!-- <a href="https://dubie-app.com" target="_blank" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium transition duration-150">
+            Visit DUBIE Homepage
+        </a> -->
+    </div>
+
+    <script>
+        // Check URL parameters for status (e.g., ?status=success or ?status=error)
+        const params = new URLSearchParams(window.location.search);
+        const status = params.get('status');
+        const titleElement = document.getElementById('title');
+        const messageElement = document.getElementById('message');
+        const iconElement = document.getElementById('icon');
+        const resultCard = document.getElementById('resultCard');
+
+        if (status === 'success') {
+            titleElement.textContent = 'Account Deleted Successfully';
+            messageElement.textContent = 'Your DUBIE account and all associated debt/credit data have been permanently removed. Thank you for using our service.';
+            
+            iconElement.classList.add('bg-green-100');
+            iconElement.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="#10B981" class="w-8 h-8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                </svg>
+            `;
+            resultCard.classList.add('border-green-300');
+
+        } else {
+            // Handles both "error" status and missing status
+            titleElement.textContent = 'Deletion Failed';
+            messageElement.textContent = 'We could not complete the account deletion. This may be due to an incorrect password, user not found, or an unexpected server error. Please try again.';
+            
+            iconElement.classList.add('bg-red-100');
+            iconElement.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="#EF4444" class="w-8 h-8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.731 0 2.813-1.874 1.948-3.374L13.948 2.306a1.983 1.983 0 0 0-3.896 0L2.697 16.521A1.983 1.983 0 0 0 4.394 20h15.212a1.983 1.983 0 0 0 1.697-2.98l-4.253-7.632z" />
+                </svg>
+            `;
+            resultCard.classList.add('border-red-300');
+        }
+    </script>
+</body>
+</html>

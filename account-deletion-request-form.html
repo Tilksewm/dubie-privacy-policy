@@ -43,33 +43,36 @@
         <!-- External Request Form -->
         <h2 class="text-xl font-semibold text-gray-800 mb-4">External Deletion Request</h2>
 
+        <!-- Deletion Form -->
         <form id="deletionForm" onsubmit="requestDeletion(event)" class="space-y-4">
             
-            <p class="text-sm text-red-600 font-medium bg-red-50 p-3 rounded-lg border border-red-200">
-                **Security Warning:** For your protection, submitting this form will **not** delete your account immediately. We will **send a verification link** to the registered email/phone number to confirm your identity before proceeding with deletion.
-            </p>
+            <div>
+                <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Registered Email Address:</label>
+                <input type="email" id="email" required placeholder="your@email.com"
+                       class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-red-500 focus:border-red-500 transition duration-150">
+            </div>
 
             <div>
-                <label for="identifier" class="block text-sm font-medium text-gray-700 mb-1">Registered Email or Phone Number:</label>
-                <input type="text" id="identifier" required placeholder="Enter your registered email or phone"
-                       class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
+                <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Your Password (for verification):</label>
+                <input type="password" id="password" required placeholder="••••••••"
+                       class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-red-500 focus:border-red-500 transition duration-150">
             </div>
 
             <div class="flex items-start">
                 <div class="flex items-center h-5">
                     <input id="confirmDeletion" type="checkbox" required
-                           class="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded">
+                           class="focus:ring-red-500 h-4 w-4 text-red-600 border-gray-300 rounded">
                 </div>
                 <div class="ml-3 text-sm">
                     <label for="confirmDeletion" class="font-medium text-gray-700">
-                        I understand this action is permanent and will delete all my data.
+                        I confirm I want to permanently delete my account and data.
                     </label>
                 </div>
             </div>
 
             <button type="submit" id="submitButton"
-                    class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-md text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150 ease-in-out">
-                Send Account Deletion Verification Link
+                    class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-md text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition duration-150 ease-in-out">
+                Verify and Permanently Delete Account
             </button>
         </form>
 
@@ -78,9 +81,11 @@
     </div>
 
     <script>
-        // *** IMPORTANT: REPLACE THIS PLACEHOLDER WITH YOUR ACTUAL BACKEND URL ***
+        // --- IMPORTANT: REPLACE THIS PLACEHOLDER WITH YOUR ACTUAL BACKEND URL ---
+        // This is the endpoint that will execute the deletion logic
         const BASE_URL = 'https://dubie-backend.onrender.com'; 
-        const API_ENDPOINT = `${BASE_URL}/auth/delete-account-web-request`;
+        const API_ENDPOINT = `${BASE_URL}/api/auth/delete-account-web-request`;
+        const CONFIRMATION_PAGE = `account-deletion-confirmation.html`;
 
         const submitButton = document.getElementById('submitButton');
         const responseMessage = document.getElementById('responseMessage');
@@ -94,11 +99,13 @@
         async function requestDeletion(event) {
             event.preventDefault();
             
-            const identifier = document.getElementById('identifier').value.trim();
-            if (!identifier) return showMessage('Please enter a registered email or phone number.', 'error');
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (!email || !password) return showMessage('Please fill out all fields.', 'error');
 
             submitButton.disabled = true;
-            submitButton.textContent = 'Sending Request...';
+            submitButton.textContent = 'Verifying and Deleting...';
             responseMessage.classList.add('hidden');
 
             try {
@@ -107,31 +114,30 @@
                     headers: {
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({ identifier: identifier })
+                    body: JSON.stringify({ email, password })
                 });
 
                 if (response.ok) {
-                    // Successful request (Backend should respond with 200/202)
-                    showMessage(
-                        `Success! A verification link has been sent to the registered contact method associated with ${identifier}. ` +
-                        `Please check your inbox to confirm the account deletion.`, 
-                        'success'
-                    );
-                    document.getElementById('deletionForm').reset();
+                    // Successful deletion. Redirect to the success confirmation page.
+                    window.location.href = `${CONFIRMATION_PAGE}?status=success`;
                 } else {
-                    // Handle non-200 responses (e.g., user not found, invalid email format)
+                    // Handle non-200 responses (e.g., password mismatch, user not found)
                     const errorData = await response.json();
-                    const errorMessage = errorData.message || `Error: Could not process request. Status: ${response.status}.`;
+                    const errorMessage = errorData.message || `Deletion failed. Please check your credentials. Status: ${errorData.error}.`;
+                    
+                    // Show error, but don't redirect
                     showMessage(errorMessage, 'error');
                 }
 
             } catch (error) {
                 console.error('Network or Fetch Error:', error);
-                showMessage('Network error. Please check your connection or try again later.', 'error');
+                showMessage('Network error. Could not reach the server. Please try again later.', 'error');
             } finally {
-                // Reset button regardless of success or failure
-                submitButton.disabled = false;
-                submitButton.textContent = 'Send Account Deletion Verification Link';
+                // Reset button on failure, but not on success (as it redirects)
+                if (!window.location.href.startsWith(CONFIRMATION_PAGE)) {
+                    submitButton.disabled = false;
+                    submitButton.textContent = 'Verify and Permanently Delete Account';
+                }
             }
         }
     </script>
